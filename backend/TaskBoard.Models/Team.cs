@@ -7,8 +7,9 @@ namespace TaskBoard.Models
         public Guid Id { get; set; }
         public Guid CompanyId { get; set; }
         public string Name { get; set; }
-        public string Description { get; set; }
+        public string? Description { get; set; }
         public Guid? CreatedBy { get; set; }
         public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
     }
 }

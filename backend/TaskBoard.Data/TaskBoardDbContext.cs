@@ -9,11 +9,11 @@ namespace TaskBoard.Data
         {
         }
 
-        public DbSet<User> Users { get; set; }
-        public DbSet<Company> Companies { get; set; }
-        public DbSet<Team> Teams { get; set; }
-        public DbSet<TaskItem> Tasks { get; set; }
-        public DbSet<TaskComment> TaskComments { get; set; }
+        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<Company> Companies { get; set; } = null!;
+        public DbSet<Team> Teams { get; set; } = null!;
+        public DbSet<TaskItem> Tasks { get; set; } = null!;
+        public DbSet<TaskComment> TaskComments { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -22,6 +22,7 @@ namespace TaskBoard.Data
             // Users
             modelBuilder.Entity<User>(entity =>
             {
+                entity.ToTable("users");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Email).IsRequired().HasMaxLength(255);
                 entity.Property(e => e.PasswordHash).IsRequired().HasMaxLength(255);
@@ -33,6 +34,7 @@ namespace TaskBoard.Data
             // Companies
             modelBuilder.Entity<Company>(entity =>
             {
+                entity.ToTable("companies");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(255);
                 entity.Property(e => e.LogoUrl).HasMaxLength(500);
@@ -42,6 +44,7 @@ namespace TaskBoard.Data
             // Teams
             modelBuilder.Entity<Team>(entity =>
             {
+                entity.ToTable("teams");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(255);
                 entity.HasIndex(e => e.CompanyId);
@@ -50,6 +53,7 @@ namespace TaskBoard.Data
             // Tasks
             modelBuilder.Entity<TaskItem>(entity =>
             {
+                entity.ToTable("tasks");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Title).IsRequired().HasMaxLength(500);
                 entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
@@ -64,6 +68,7 @@ namespace TaskBoard.Data
             // TaskComments
             modelBuilder.Entity<TaskComment>(entity =>
             {
+                entity.ToTable("task_comments");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Content).IsRequired();
                 entity.HasIndex(e => e.TaskId);

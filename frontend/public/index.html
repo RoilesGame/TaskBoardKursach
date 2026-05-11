@@ -1,9 +1,10 @@
-<html lang="en">
+<html lang="ru">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TaskBoard Manager</title>
+    <title>TaskBoard</title>
+    <meta name="description" content="Панель управления задачами TaskBoard">
     <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -11,24 +12,27 @@
     <div class="container">
         <nav class="navbar">
             <div class="navbar-brand">
-                <h1>📋 TaskBoard</h1>
+                <h1>TaskBoard</h1>
+                <p>Управление задачами</p>
             </div>
             <div class="navbar-menu">
-                <a href="#dashboard" class="nav-link active" onclick="loadDashboard()">Dashboard</a>
-                <a href="#tasks" class="nav-link" onclick="loadTasks()">Tasks</a>
-                <a href="#companies" class="nav-link" onclick="loadCompanies()">Companies</a>
-                <a href="#teams" class="nav-link" onclick="loadTeams()">Teams</a>
-                <a href="#profile" class="nav-link" onclick="loadProfile()">Profile</a>
+                <a href="#dashboard" class="nav-link active" onclick="loadDashboard()">Панель</a>
+                <a href="#tasks" class="nav-link" onclick="loadTasks()">Задачи</a>
+                <a href="#companies" class="nav-link" onclick="loadCompanies()">Компании</a>
+                <a href="#teams" class="nav-link" onclick="loadTeams()">Команды</a>
+                <a href="#profile" class="nav-link" onclick="loadProfile()">Профиль</a>
+                <a href="#" class="nav-link" onclick="logout(); return false;">Выйти</a>
             </div>
         </nav>
 
         <main class="main-content">
             <div id="content-area">
-                <!-- Content will be loaded here -->
+                <!-- Здесь будет содержимое -->
             </div>
         </main>
     </div>
 
+    <script src="toast.js"></script>
     <script src="api-client.js"></script>
     <script src="app.js"></script>
 </body>

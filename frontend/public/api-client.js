@@ -8,29 +8,73 @@ class ApiClient {
 
     async request(endpoint, options = {}) {
         const url = `${this.baseUrl}${endpoint}`;
+        const token = localStorage.getItem('token');
         const defaultOptions = {
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             }
         };
 
+        const merged = {
+            ...defaultOptions,
+            ...options,
+            headers: { ...defaultOptions.headers, ...(options.headers || {}) }
+        };
+
         try {
-            const response = await fetch(url, { ...defaultOptions, ...options });
+            const response = await fetch(url, merged);
+            const text = await response.text();
+            let data = null;
+            if (text) {
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    data = text;
+                }
+            }
 
             if (!response.ok) {
-                throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                let message = `Ошибка ${response.status}`;
+                if (typeof data === 'string' && data.trim()) {
+                    message = data.trim();
+                } else if (data && typeof data === 'object') {
+                    message = data.title || data.detail || data.message
+                        || (data.errors ? JSON.stringify(data.errors) : JSON.stringify(data));
+                }
+                throw new Error(message);
             }
 
             if (response.status === 204) {
                 return null;
             }
 
-            return await response.json();
+            return data;
         } catch (error) {
             console.error('API Request Error:', error);
+            if (error instanceof TypeError && String(error.message).toLowerCase().includes('fetch')) {
+                throw new Error('Не удалось связаться с API. Запустите бэкенд: dotnet run в папке TaskBoard.Api (адрес ' + this.baseUrl + ').');
+            }
             throw error;
         }
+    }
+
+    async register(credentials) {
+        return this.request('/Auth/register', {
+            method: 'POST',
+            body: JSON.stringify(credentials)
+        });
+    }
+
+    async login(credentials) {
+        return this.request('/Auth/login', {
+            method: 'POST',
+            body: JSON.stringify(credentials)
+        });
+    }
+
+    async getCurrentUser(userId) {
+        return this.request(`/Auth/me/${userId}`);
     }
 
     // Tasks
@@ -96,6 +140,39 @@ class ApiClient {
 
     async deleteCompany(id) {
         return this.request(`/companies/${id}`, {
+            method: 'DELETE'
+        });
+    }
+
+    // Teams
+    async getTeams(companyId = null) {
+        let endpoint = '/teams';
+        if (companyId) {
+            endpoint += `?companyId=${companyId}`;
+        }
+        return this.request(endpoint);
+    }
+
+    async getTeam(id) {
+        return this.request(`/teams/${id}`);
+    }
+
+    async createTeam(team) {
+        return this.request('/teams', {
+            method: 'POST',
+            body: JSON.stringify(team)
+        });
+    }
+
+    async updateTeam(id, team) {
+        return this.request(`/teams/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(team)
+        });
+    }
+
+    async deleteTeam(id) {
+        return this.request(`/teams/${id}`, {
             method: 'DELETE'
         });
     }

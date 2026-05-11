@@ -32,7 +32,7 @@ namespace TaskBoard.Data.Migrations
                     CREATE EXTENSION IF NOT EXISTS ""pgcrypto"";",
 
                 "CreateUsersTable" => @"
-                    CREATE TABLE users (
+                    CREATE TABLE IF NOT EXISTS users (
                         id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         email         VARCHAR(255) NOT NULL UNIQUE,
                         password_hash VARCHAR(255) NOT NULL,
@@ -43,17 +43,18 @@ namespace TaskBoard.Data.Migrations
                     );",
 
                 "CreateCompaniesTable" => @"
-                    CREATE TABLE companies (
+                    CREATE TABLE IF NOT EXISTS companies (
                         id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         name        VARCHAR(255) NOT NULL,
                         description TEXT,
                         logo_url    VARCHAR(500),
                         owner_id    UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-                        created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+                        created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+                        updated_at  TIMESTAMP NOT NULL DEFAULT NOW()
                     );",
 
                 "CreateCompanyMembersTable" => @"
-                    CREATE TABLE company_members (
+                    CREATE TABLE IF NOT EXISTS company_members (
                         id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
                         user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -63,17 +64,18 @@ namespace TaskBoard.Data.Migrations
                     );",
 
                 "CreateTeamsTable" => @"
-                    CREATE TABLE teams (
+                    CREATE TABLE IF NOT EXISTS teams (
                         id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         company_id  UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
                         name        VARCHAR(255) NOT NULL,
                         description TEXT,
                         created_by  UUID REFERENCES users(id) ON DELETE SET NULL,
-                        created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+                        created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+                        updated_at  TIMESTAMP NOT NULL DEFAULT NOW()
                     );",
 
                 "CreateTeamMembersTable" => @"
-                    CREATE TABLE team_members (
+                    CREATE TABLE IF NOT EXISTS team_members (
                         id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         team_id   UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
                         user_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -82,7 +84,7 @@ namespace TaskBoard.Data.Migrations
                     );",
 
                 "CreateTasksTable" => @"
-                    CREATE TABLE tasks (
+                    CREATE TABLE IF NOT EXISTS tasks (
                         id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         company_id  UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
                         team_id     UUID REFERENCES teams(id) ON DELETE SET NULL,
@@ -100,7 +102,7 @@ namespace TaskBoard.Data.Migrations
                     );",
 
                 "CreateTaskCommentsTable" => @"
-                    CREATE TABLE task_comments (
+                    CREATE TABLE IF NOT EXISTS task_comments (
                         id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                         task_id    UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
                         author_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -109,23 +111,37 @@ namespace TaskBoard.Data.Migrations
                     );",
 
                 "CreateIndexes" => @"
-                    CREATE INDEX idx_users_email             ON users(email);
-                    CREATE INDEX idx_companies_owner         ON companies(owner_id);
-                    CREATE INDEX idx_company_members_company ON company_members(company_id);
-                    CREATE INDEX idx_company_members_user    ON company_members(user_id);
-                    CREATE INDEX idx_teams_company           ON teams(company_id);
-                    CREATE INDEX idx_team_members_team       ON team_members(team_id);
-                    CREATE INDEX idx_team_members_user       ON team_members(user_id);
-                    CREATE INDEX idx_tasks_company           ON tasks(company_id);
-                    CREATE INDEX idx_tasks_team              ON tasks(team_id);
-                    CREATE INDEX idx_tasks_assignee          ON tasks(assignee_id);
-                    CREATE INDEX idx_tasks_created_by        ON tasks(created_by);
-                    CREATE INDEX idx_tasks_status            ON tasks(status);
-                    CREATE INDEX idx_task_comments_task      ON task_comments(task_id);
-                    CREATE INDEX idx_task_comments_author    ON task_comments(author_id);",
+                    CREATE INDEX IF NOT EXISTS idx_users_email             ON users(email);
+                    CREATE INDEX IF NOT EXISTS idx_companies_owner         ON companies(owner_id);
+                    CREATE INDEX IF NOT EXISTS idx_company_members_company ON company_members(company_id);
+                    CREATE INDEX IF NOT EXISTS idx_company_members_user    ON company_members(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_teams_company           ON teams(company_id);
+                    CREATE INDEX IF NOT EXISTS idx_team_members_team       ON team_members(team_id);
+                    CREATE INDEX IF NOT EXISTS idx_team_members_user       ON team_members(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_tasks_company           ON tasks(company_id);
+                    CREATE INDEX IF NOT EXISTS idx_tasks_team              ON tasks(team_id);
+                    CREATE INDEX IF NOT EXISTS idx_tasks_assignee          ON tasks(assignee_id);
+                    CREATE INDEX IF NOT EXISTS idx_tasks_created_by        ON tasks(created_by);
+                    CREATE INDEX IF NOT EXISTS idx_tasks_status            ON tasks(status);
+                    CREATE INDEX IF NOT EXISTS idx_task_comments_task      ON task_comments(task_id);
+                    CREATE INDEX IF NOT EXISTS idx_task_comments_author    ON task_comments(author_id);",
 
                 _ => throw new ArgumentException($"Unknown migration: {migrationName}")
             };
+        }
+
+        /// <summary>
+        /// Добавляет недостающие колонки к уже существующим таблицам (CREATE TABLE IF NOT EXISTS их не обновляет).
+        /// </summary>
+        public static string GetSchemaAlignmentScript()
+        {
+            // CREATE TABLE IF NOT EXISTS не добавляет новые колонки к старым таблицам — только это выравнивает схему с моделью EF.
+            return @"
+                ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW();
+                ALTER TABLE IF EXISTS companies ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW();
+                ALTER TABLE IF EXISTS teams ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW();
+                ALTER TABLE IF EXISTS tasks ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW();
+            ";
         }
     }
 }
